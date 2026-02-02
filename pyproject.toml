@@ -1,0 +1,14 @@
+[project]
+name = "tradingview-mt5-bot"
+version = "0.1.0"
+description = "TradingView webhook -> MT5 trading bot"
+dependencies = [
+    "MetaTrader5==5.0.45",
+    "pandas>=2.0",
+    "Flask>=2.0",
+    "requests>=2.0"
+]
+requires-python = ">=3.8"
+
+[tool]
+[tool.flit]

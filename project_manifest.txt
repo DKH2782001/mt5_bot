@@ -1,0 +1,21 @@
+Project manifest - TradingView -> MT5 Bot
+
+Files created and purpose:
+
+- main.py                 : Main launcher that initializes MT5 handler and webhook
+- mt5_handler.py         : Module handling MT5 connection and trading functions
+- tradingview_webhook.py : Module handling TradingView webhook endpoints
+- test_mt5_connection.py : Test script for MT5 connection and info
+- test_webhook_server.py : Test script to run webhook server manually
+- test_webhook_client.py : Test client to POST alerts to the webhook
+- trading_bot_webhook.py : (earlier) webhook + bot combined script
+- requirements.txt       : Python dependencies
+- README.md              : Project README and usage
+- SETUP_GUIDE.md         : Setup guide for TradingView alerts and running
+- .gitignore             : Ignore files for git
+- pyproject.toml         : Project metadata and dep declarations
+- run_main.bat           : Windows helper to run `main.py` and log output
+
+Notes:
+- Files remain in c:\CODE root for now; you can move them into a package folder (e.g., `tvmt5/`) if you prefer.
+- To run the full project, install dependencies and run `python main.py`.
