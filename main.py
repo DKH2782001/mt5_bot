@@ -35,9 +35,9 @@ def main():
     # Cấu hình ban đầu
     CONFIG = {
         "symbol": "XAUUSD",
-        "lot_size": 0.01,
-        "stop_loss": 100,
-        "take_profit": 200,
+        "lot_size": 0.1,
+        "stop_loss": 10000,
+        "take_profit": 20000,
         "webhook_port": 80,
         "public_ip": "42.116.163.188"  # Webhook URL của bạn
     }

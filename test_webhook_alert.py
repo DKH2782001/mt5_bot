@@ -41,8 +41,8 @@ def test_buy_alert(webhook_url, symbol="XAUUSD", lot_size=0.1):
         "action": "BUY",
         "symbol": symbol,
         "lot_size": lot_size,
-        "stop_loss": 1000,
-        "take_profit": 2000
+        "stop_loss": 10000,
+        "take_profit": 20000
     }
     
     print(f"Sending BUY alert...")
@@ -100,8 +100,8 @@ def test_sell_alert(webhook_url, symbol="XAUUSD", lot_size=0.1):
         "action": "SELL",
         "symbol": symbol,
         "lot_size": lot_size,
-        "stop_loss": 1000,
-        "take_profit": 2000
+        "stop_loss": 10000,
+        "take_profit": 20000
     }
     
     print(f"Sending SELL alert...")

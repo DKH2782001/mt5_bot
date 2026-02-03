@@ -49,6 +49,12 @@ class MT5TradingBot:
         signal_type: 1 for BUY, -1 for SELL
         price: optional price override
         """
+        # Giới hạn tối đa 2 lệnh mở cùng lúc
+        current_positions = mt5.positions_get(symbol=self.symbol)
+        if current_positions and len(current_positions) >= 2:
+            print(f"Max open positions reached for {self.symbol} (2)")
+            return False
+
         symbol_info = mt5.symbol_info(self.symbol)
         if symbol_info is None:
             print(f"Symbol {self.symbol} not found")
@@ -233,12 +239,26 @@ def receive_alert():
         
         # Execute trade
         if action == "BUY":
+            latest_trend = get_latest_trend()
+            if latest_trend == "TREND_SELL":
+                return jsonify({
+                    "status": "info",
+                    "message": "BUY ignored due to TREND_SELL",
+                    "trend": latest_trend
+                }), 200
             if bot.open_position(1):
                 return jsonify({"status": "success", "message": "Buy order executed"}), 200
             else:
                 return jsonify({"status": "error", "message": "Buy order failed"}), 400
         
         elif action == "SELL":
+            latest_trend = get_latest_trend()
+            if latest_trend == "TREND_BUY":
+                return jsonify({
+                    "status": "info",
+                    "message": "SELL ignored due to TREND_BUY",
+                    "trend": latest_trend
+                }), 200
             if bot.open_position(-1):
                 return jsonify({"status": "success", "message": "Sell order executed"}), 200
             else:
@@ -250,6 +270,14 @@ def receive_alert():
             else:
                 close_side = "BUY" if action == "CLOSE BUY" else "SELL"
             if bot.close_positions_by_type(close_side):
+                if action == "TREND_BUY":
+                    if not bot.open_position(1):
+                        return jsonify({"status": "error", "message": "TREND_BUY close succeeded but BUY order failed"}), 400
+
+                if action == "TREND_SELL":
+                    if not bot.open_position(-1):
+                        return jsonify({"status": "error", "message": "TREND_SELL close succeeded but SELL order failed"}), 400
+
                 return jsonify({"status": "success", "message": f"{action} executed"}), 200
             else:
                 return jsonify({"status": "error", "message": f"{action} failed"}), 400

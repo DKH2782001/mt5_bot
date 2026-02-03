@@ -10,7 +10,7 @@ def test_mt5_connection():
     print("="*60 + "\n")
     
     # Khởi tạo handler
-    handler = MT5Handler(symbol="EURUSD", lot_size=0.1, stop_loss=1000, take_profit=2000)
+    handler = MT5Handler(symbol="EURUSD", lot_size=0.1, stop_loss=10000, take_profit=20000)
     
     # Test 1: Kết nối
     print("Test 1: Kết nối MT5")

@@ -6,7 +6,7 @@ import pandas as pd
 from datetime import datetime
 
 class MT5Handler:
-    def __init__(self, symbol="XAUUSD", lot_size=1.0, stop_loss=100, take_profit=200):
+    def __init__(self, symbol="XAUUSD", lot_size=1.0, stop_loss=10000, take_profit=20000):
         self.symbol = symbol
         self.lot_size = lot_size
         self.stop_loss = stop_loss
@@ -104,6 +104,20 @@ class MT5Handler:
         """
         if not self.is_connected:
             print("❌ Not connected to MT5")
+            return False
+
+        # Giới hạn tối đa 2 lệnh mở cùng lúc
+        current_positions = mt5.positions_get(symbol=self.symbol)
+        if current_positions and len(current_positions) >= 2:
+            print(f"❌ Max open positions reached for {self.symbol} (2)")
+            self.last_error = {
+                "retcode": "MAX_POSITIONS",
+                "comment": "Max open positions reached",
+                "request": {
+                    "symbol": self.symbol,
+                    "action": action
+                }
+            }
             return False
         
         symbol_info = mt5.symbol_info(self.symbol)

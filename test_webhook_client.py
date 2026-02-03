@@ -59,8 +59,8 @@ def test_buy_alert():
             "action": "BUY",
             "symbol": "EURUSD",
             "lot_size": 0.1,
-            "stop_loss": 1000,
-            "take_profit": 2000
+            "stop_loss": 10000,
+            "take_profit": 20000
         }
         response = requests.post(f"{BASE_URL}/alert", json=payload)
         print_response(response, "Send BUY Alert")
@@ -76,8 +76,8 @@ def test_sell_alert():
             "action": "SELL",
             "symbol": "EURUSD",
             "lot_size": 0.1,
-            "stop_loss": 1000,
-            "take_profit": 2000
+            "stop_loss": 10000,
+            "take_profit": 20000
         }
         response = requests.post(f"{BASE_URL}/alert", json=payload)
         print_response(response, "Send SELL Alert")

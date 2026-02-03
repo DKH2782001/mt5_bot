@@ -81,6 +81,15 @@ class TradingViewWebhook:
                 
                 # Xử lý action
                 if action == "BUY":
+                    latest_trend = self.get_latest_trend()
+                    if latest_trend == "TREND_SELL":
+                        self.alert_history[-1]["status"] = "skipped"
+                        return jsonify({
+                            "status": "info",
+                            "message": "BUY ignored due to TREND_SELL",
+                            "trend": latest_trend,
+                            "timestamp": timestamp
+                        }), 200
                     price = data.get('price', None)
                     if self.mt5_handler.open_position("BUY", price):
                         self.last_open_position_time = time.time()  # Track thời điểm BUY
@@ -102,6 +111,15 @@ class TradingViewWebhook:
                         }), 400
                 
                 elif action == "SELL":
+                    latest_trend = self.get_latest_trend()
+                    if latest_trend == "TREND_BUY":
+                        self.alert_history[-1]["status"] = "skipped"
+                        return jsonify({
+                            "status": "info",
+                            "message": "SELL ignored due to TREND_BUY",
+                            "trend": latest_trend,
+                            "timestamp": timestamp
+                        }), 200
                     price = data.get('price', None)
                     if self.mt5_handler.open_position("SELL", price):
                         self.last_open_position_time = time.time()  # Track thời điểm SELL
@@ -147,6 +165,22 @@ class TradingViewWebhook:
 
                     # Thực hiện CLOSE theo loại nếu không có BUY/SELL gần đây
                     if self.mt5_handler.close_positions_by_type(close_side):
+                        if action == "TREND_BUY":
+                            if not self.mt5_handler.open_position("BUY", None):
+                                self.alert_history[-1]["status"] = "failed"
+                                return jsonify({
+                                    "status": "error",
+                                    "message": "TREND_BUY close succeeded but BUY order failed"
+                                }), 400
+
+                        if action == "TREND_SELL":
+                            if not self.mt5_handler.open_position("SELL", None):
+                                self.alert_history[-1]["status"] = "failed"
+                                return jsonify({
+                                    "status": "error",
+                                    "message": "TREND_SELL close succeeded but SELL order failed"
+                                }), 400
+
                         self.alert_history[-1]["status"] = "executed"
                         return jsonify({
                             "status": "success",

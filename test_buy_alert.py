@@ -12,8 +12,8 @@ def test_buy_alert():
         'action': 'BUY',
         'symbol': 'XAUUSD',
         'lot_size': 0.1,
-        'stop_loss': 1000,
-        'take_profit': 2000
+        'stop_loss': 10000,
+        'take_profit': 20000
     }
 
     print('\n' + '='*60)
