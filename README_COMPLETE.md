@@ -101,8 +101,8 @@ python test_webhook_alert.py
   "action": "BUY",
   "symbol": "XAUUSD",
   "lot_size": 0.1,
-  "stop_loss": 100,
-  "take_profit": 200
+  "stop_loss": 10000,
+  "take_profit": 20000
 }
 ```
 
@@ -112,10 +112,57 @@ python test_webhook_alert.py
   "action": "SELL",
   "symbol": "XAUUSD",
   "lot_size": 0.1,
-  "stop_loss": 100,
-  "take_profit": 200
+  "stop_loss": 10000,
+  "take_profit": 20000
 }
 ```
+
+---
+
+## 🧠 Logic Xử Lý Alert (Chi Tiết)
+
+### 1) Quy tắc theo Trend
+- **TREND_BUY**: chỉ cho phép lệnh BUY (SELL sẽ bị bỏ qua)
+- **TREND_SELL**: chỉ cho phép lệnh SELL (BUY sẽ bị bỏ qua)
+
+### 2) Các Payload Hành Động
+
+#### ✅ Mở lệnh theo trend
+- `{"action": "BUY"}`
+  - Nếu trend gần nhất là **TREND_SELL** → **BỎ QUA**
+  - Nếu trend gần nhất là **TREND_BUY** hoặc chưa có trend → **MỞ BUY**
+
+- `{"action": "SELL"}`
+  - Nếu trend gần nhất là **TREND_BUY** → **BỎ QUA**
+  - Nếu trend gần nhất là **TREND_SELL** hoặc chưa có trend → **MỞ SELL**
+
+#### ✅ Đóng theo phía
+- `{"action": "CLOSE BUY"}` → Đóng tất cả lệnh BUY
+- `{"action": "CLOSE SELL"}` → Đóng tất cả lệnh SELL
+
+#### ✅ Trend actions (đóng ngược trend + mở thêm 1 lệnh theo trend)
+- `{"action": "TREND_BUY"}`
+  - Đóng tất cả **SELL**
+  - Mở thêm **1 lệnh BUY**
+
+- `{"action": "TREND_SELL"}`
+  - Đóng tất cả **BUY**
+  - Mở thêm **1 lệnh SELL**
+
+#### ✅ TREND_PRICE (mở 2 lệnh theo trend gần nhất)
+- `{"action": "TREND_PRICE"}`
+  - Lấy trend gần nhất trong lịch sử alert
+  - Nếu là **TREND_BUY** → mở **2 lệnh BUY**
+  - Nếu là **TREND_SELL** → mở **2 lệnh SELL**
+
+### 3) Giới hạn số lệnh
+- **Tối đa 2 lệnh mở cùng lúc** cho mỗi symbol
+- Nếu đã có 2 lệnh, hệ thống sẽ từ chối mở thêm
+
+### 4) Lưu ý quan trọng
+- Trend được lấy từ **alert gần nhất** có action `TREND_BUY` hoặc `TREND_SELL`
+- Các lệnh có thể bị **skip** nếu không cùng chiều trend
+- Tất cả quyết định đều được log trong webhook
 
 ### CLOSE Position
 ```json

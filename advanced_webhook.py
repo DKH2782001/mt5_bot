@@ -211,42 +211,37 @@ class AdvancedTradingViewWebhook:
 
                     # Thực hiện CLOSE theo loại nếu không có BUY/SELL gần đây
                     self._log(f"Processing {action} for {self.mt5_handler.symbol}", "INFO")
-                    if self.mt5_handler.close_positions_by_type(close_side):
-                        if action == "TREND_BUY":
-                            self._log("Opening extra BUY after TREND_BUY close", "INFO")
-                            if not self.mt5_handler.open_position("BUY", None):
-                                self.alert_history[-1]["status"] = "failed"
-                                self._log("Extra BUY after TREND_BUY failed", "ERROR")
-                                return jsonify({
-                                    "status": "error",
-                                    "message": "TREND_BUY close succeeded but BUY order failed"
-                                }), 400
+                    close_ok = self.mt5_handler.close_positions_by_type(close_side)
 
-                        if action == "TREND_SELL":
-                            self._log("Opening extra SELL after TREND_SELL close", "INFO")
-                            if not self.mt5_handler.open_position("SELL", None):
-                                self.alert_history[-1]["status"] = "failed"
-                                self._log("Extra SELL after TREND_SELL failed", "ERROR")
-                                return jsonify({
-                                    "status": "error",
-                                    "message": "TREND_SELL close succeeded but SELL order failed"
-                                }), 400
+                    if action == "TREND_BUY":
+                        self._log("Opening extra BUY after TREND_BUY close", "INFO")
+                        if not self.mt5_handler.open_position("BUY", None):
+                            self.alert_history[-1]["status"] = "failed"
+                            self._log("Extra BUY after TREND_BUY failed", "ERROR")
+                            return jsonify({
+                                "status": "error",
+                                "message": "TREND_BUY close attempted but BUY order failed"
+                            }), 400
 
-                        self.alert_history[-1]["status"] = "executed"
-                        self._log(f"{action} executed successfully", "INFO")
-                        return jsonify({
-                            "status": "success",
-                            "message": f"{action} executed",
-                            "timestamp": timestamp,
-                            "symbol": self.mt5_handler.symbol
-                        }), 200
-                    else:
-                        self.alert_history[-1]["status"] = "failed"
-                        self._log(f"{action} failed", "ERROR")
-                        return jsonify({
-                            "status": "error",
-                            "message": f"{action} failed"
-                        }), 400
+                    if action == "TREND_SELL":
+                        self._log("Opening extra SELL after TREND_SELL close", "INFO")
+                        if not self.mt5_handler.open_position("SELL", None):
+                            self.alert_history[-1]["status"] = "failed"
+                            self._log("Extra SELL after TREND_SELL failed", "ERROR")
+                            return jsonify({
+                                "status": "error",
+                                "message": "TREND_SELL close attempted but SELL order failed"
+                            }), 400
+
+                    self.alert_history[-1]["status"] = "executed"
+                    self._log(f"{action} executed successfully", "INFO")
+                    return jsonify({
+                        "status": "success",
+                        "message": f"{action} executed",
+                        "timestamp": timestamp,
+                        "symbol": self.mt5_handler.symbol,
+                        "close_executed": bool(close_ok)
+                    }), 200
 
                 elif action == "CLOSE":
                     # Kiểm tra xem có BUY/SELL vừa được thực hiện trong 10 giây không

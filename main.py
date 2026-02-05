@@ -39,7 +39,7 @@ def main():
         "stop_loss": 10000,
         "take_profit": 20000,
         "webhook_port": 80,
-        "public_ip": "42.116.163.188"  # Webhook URL của bạn
+        "public_ip": "118.27.192.16"  # Webhook URL của bạn
     }
     
     print("[CONFIG] Configuration:")

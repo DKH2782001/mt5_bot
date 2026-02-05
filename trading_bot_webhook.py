@@ -14,8 +14,8 @@ class MT5TradingBot:
         self.timeframe = timeframe
         self.ma_period = ma_period
         self.lot_size = 0.1
-        self.stop_loss = 100
-        self.take_profit = 200
+        self.stop_loss = 10000
+        self.take_profit = 20000
         self.is_running = False
         
     def connect(self):
@@ -269,18 +269,17 @@ def receive_alert():
                 close_side = "SELL" if action == "TREND_BUY" else "BUY"
             else:
                 close_side = "BUY" if action == "CLOSE BUY" else "SELL"
-            if bot.close_positions_by_type(close_side):
-                if action == "TREND_BUY":
-                    if not bot.open_position(1):
-                        return jsonify({"status": "error", "message": "TREND_BUY close succeeded but BUY order failed"}), 400
+            close_ok = bot.close_positions_by_type(close_side)
 
-                if action == "TREND_SELL":
-                    if not bot.open_position(-1):
-                        return jsonify({"status": "error", "message": "TREND_SELL close succeeded but SELL order failed"}), 400
+            if action == "TREND_BUY":
+                if not bot.open_position(1):
+                    return jsonify({"status": "error", "message": "TREND_BUY close attempted but BUY order failed"}), 400
 
-                return jsonify({"status": "success", "message": f"{action} executed"}), 200
-            else:
-                return jsonify({"status": "error", "message": f"{action} failed"}), 400
+            if action == "TREND_SELL":
+                if not bot.open_position(-1):
+                    return jsonify({"status": "error", "message": "TREND_SELL close attempted but SELL order failed"}), 400
+
+            return jsonify({"status": "success", "message": f"{action} executed", "close_executed": bool(close_ok)}), 200
 
         elif action == "CLOSE":
             if bot.close_position():
