@@ -27,6 +27,14 @@ class TradingViewWebhook:
             if action in ("TREND_BUY", "TREND_SELL"):
                 return action
         return None
+
+    def get_latest_trade_action(self):
+        """Lấy BUY/SELL gần nhất từ lịch sử alert"""
+        for alert in reversed(self.alert_history):
+            action = alert.get('data', {}).get('action', '').upper()
+            if action in ("BUY", "SELL"):
+                return action
+        return None
     
     def setup_routes(self):
         """Thiết lập các route cho Flask"""
@@ -165,21 +173,16 @@ class TradingViewWebhook:
 
                     # Thực hiện CLOSE theo loại nếu không có BUY/SELL gần đây
                     close_ok = self.mt5_handler.close_positions_by_type(close_side)
+                    latest_trade_action = self.get_latest_trade_action()
+                    extra_action = None
 
-                    if action == "TREND_BUY":
-                        if not self.mt5_handler.open_position("BUY", None):
+                    if latest_trade_action in ("BUY", "SELL"):
+                        extra_action = latest_trade_action
+                        if not self.mt5_handler.open_position(extra_action, None):
                             self.alert_history[-1]["status"] = "failed"
                             return jsonify({
                                 "status": "error",
-                                "message": "TREND_BUY close attempted but BUY order failed"
-                            }), 400
-
-                    if action == "TREND_SELL":
-                        if not self.mt5_handler.open_position("SELL", None):
-                            self.alert_history[-1]["status"] = "failed"
-                            return jsonify({
-                                "status": "error",
-                                "message": "TREND_SELL close attempted but SELL order failed"
+                                "message": f"{action} close attempted but {extra_action} order failed"
                             }), 400
 
                     self.alert_history[-1]["status"] = "executed"
@@ -187,7 +190,8 @@ class TradingViewWebhook:
                         "status": "success",
                         "message": f"{action} executed",
                         "timestamp": timestamp,
-                        "close_executed": bool(close_ok)
+                        "close_executed": bool(close_ok),
+                        "extra_action": extra_action
                     }), 200
 
                 elif action == "CLOSE":

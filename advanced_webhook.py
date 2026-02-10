@@ -68,6 +68,14 @@ class AdvancedTradingViewWebhook:
                 return action
         return None
 
+    def get_latest_trade_action(self):
+        """Lấy BUY/SELL gần nhất từ lịch sử alert"""
+        for alert in reversed(self.alert_history):
+            action = alert.get('data', {}).get('action', '').upper()
+            if action in ("BUY", "SELL"):
+                return action
+        return None
+
     
     def setup_routes(self):
         """Thiết lập các route cho Flask"""
@@ -212,25 +220,18 @@ class AdvancedTradingViewWebhook:
                     # Thực hiện CLOSE theo loại nếu không có BUY/SELL gần đây
                     self._log(f"Processing {action} for {self.mt5_handler.symbol}", "INFO")
                     close_ok = self.mt5_handler.close_positions_by_type(close_side)
+                    latest_trade_action = self.get_latest_trade_action()
+                    extra_action = None
 
-                    if action == "TREND_BUY":
-                        self._log("Opening extra BUY after TREND_BUY close", "INFO")
-                        if not self.mt5_handler.open_position("BUY", None):
+                    if latest_trade_action in ("BUY", "SELL"):
+                        extra_action = latest_trade_action
+                        self._log(f"Opening extra {extra_action} after {action} close", "INFO")
+                        if not self.mt5_handler.open_position(extra_action, None):
                             self.alert_history[-1]["status"] = "failed"
-                            self._log("Extra BUY after TREND_BUY failed", "ERROR")
+                            self._log(f"Extra {extra_action} after {action} failed", "ERROR")
                             return jsonify({
                                 "status": "error",
-                                "message": "TREND_BUY close attempted but BUY order failed"
-                            }), 400
-
-                    if action == "TREND_SELL":
-                        self._log("Opening extra SELL after TREND_SELL close", "INFO")
-                        if not self.mt5_handler.open_position("SELL", None):
-                            self.alert_history[-1]["status"] = "failed"
-                            self._log("Extra SELL after TREND_SELL failed", "ERROR")
-                            return jsonify({
-                                "status": "error",
-                                "message": "TREND_SELL close attempted but SELL order failed"
+                                "message": f"{action} close attempted but {extra_action} order failed"
                             }), 400
 
                     self.alert_history[-1]["status"] = "executed"
@@ -240,7 +241,8 @@ class AdvancedTradingViewWebhook:
                         "message": f"{action} executed",
                         "timestamp": timestamp,
                         "symbol": self.mt5_handler.symbol,
-                        "close_executed": bool(close_ok)
+                        "close_executed": bool(close_ok),
+                        "extra_action": extra_action
                     }), 200
 
                 elif action == "CLOSE":

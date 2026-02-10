@@ -199,6 +199,14 @@ def get_latest_trend():
             return action
     return None
 
+def get_latest_trade_action():
+    """Lấy BUY/SELL gần nhất từ lịch sử alert"""
+    for alert in reversed(alert_history):
+        action = alert.get('action', '').upper()
+        if action in ("BUY", "SELL"):
+            return action
+    return None
+
 
 @app.route('/alert', methods=['POST'])
 def receive_alert():
@@ -270,16 +278,24 @@ def receive_alert():
             else:
                 close_side = "BUY" if action == "CLOSE BUY" else "SELL"
             close_ok = bot.close_positions_by_type(close_side)
+            latest_trade_action = get_latest_trade_action()
+            extra_action = None
 
-            if action == "TREND_BUY":
-                if not bot.open_position(1):
-                    return jsonify({"status": "error", "message": "TREND_BUY close attempted but BUY order failed"}), 400
+            if latest_trade_action in ("BUY", "SELL"):
+                extra_action = latest_trade_action
+                extra_signal = 1 if extra_action == "BUY" else -1
+                if not bot.open_position(extra_signal):
+                    return jsonify({
+                        "status": "error",
+                        "message": f"{action} close attempted but {extra_action} order failed"
+                    }), 400
 
-            if action == "TREND_SELL":
-                if not bot.open_position(-1):
-                    return jsonify({"status": "error", "message": "TREND_SELL close attempted but SELL order failed"}), 400
-
-            return jsonify({"status": "success", "message": f"{action} executed", "close_executed": bool(close_ok)}), 200
+            return jsonify({
+                "status": "success",
+                "message": f"{action} executed",
+                "close_executed": bool(close_ok),
+                "extra_action": extra_action
+            }), 200
 
         elif action == "CLOSE":
             if bot.close_position():
