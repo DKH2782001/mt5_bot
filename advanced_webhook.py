@@ -220,19 +220,36 @@ class AdvancedTradingViewWebhook:
                     # Thực hiện CLOSE theo loại nếu không có BUY/SELL gần đây
                     self._log(f"Processing {action} for {self.mt5_handler.symbol}", "INFO")
                     close_ok = self.mt5_handler.close_positions_by_type(close_side)
-                    latest_trade_action = self.get_latest_trade_action()
                     extra_action = None
 
-                    if latest_trade_action in ("BUY", "SELL"):
-                        extra_action = latest_trade_action
-                        self._log(f"Opening extra {extra_action} after {action} close", "INFO")
-                        if not self.mt5_handler.open_position(extra_action, None):
-                            self.alert_history[-1]["status"] = "failed"
-                            self._log(f"Extra {extra_action} after {action} failed", "ERROR")
-                            return jsonify({
-                                "status": "error",
-                                "message": f"{action} close attempted but {extra_action} order failed"
-                            }), 400
+                    if is_trend:
+                        previous_action = None
+                        for alert in reversed(self.alert_history[:-1]):
+                            previous_action = alert.get('data', {}).get('action', '').upper()
+                            if previous_action:
+                                break
+
+                        if previous_action in ("CLOSE BUY", "CLOSE SELL"):
+                            self._log(
+                                f"Skip extra trade after {action} because previous payload was {previous_action}",
+                                "INFO"
+                            )
+                        else:
+                            latest_trade_action = self.get_latest_trade_action()
+                            if action == "TREND_SELL" and latest_trade_action == "SELL":
+                                extra_action = "SELL"
+                            elif action == "TREND_BUY" and latest_trade_action == "BUY":
+                                extra_action = "BUY"
+
+                            if extra_action:
+                                self._log(f"Opening extra {extra_action} after {action} close", "INFO")
+                                if not self.mt5_handler.open_position(extra_action, None):
+                                    self.alert_history[-1]["status"] = "failed"
+                                    self._log(f"Extra {extra_action} after {action} failed", "ERROR")
+                                    return jsonify({
+                                        "status": "error",
+                                        "message": f"{action} close attempted but {extra_action} order failed"
+                                    }), 400
 
                     self.alert_history[-1]["status"] = "executed"
                     self._log(f"{action} executed successfully", "INFO")
@@ -285,7 +302,7 @@ class AdvancedTradingViewWebhook:
                 elif action == "TREND_PRICE":
                     # Lấy trend gần nhất từ lịch sử
                     latest_trend = self.get_latest_trend()
-                    
+
                     if not latest_trend:
                         self._log("No trend found in alert history", "ERROR")
                         self.alert_history[-1]["status"] = "failed"
@@ -293,10 +310,10 @@ class AdvancedTradingViewWebhook:
                             "status": "error",
                             "message": "No trend found in history"
                         }), 400
-                    
+
                     self._log(f"Processing TREND_PRICE based on latest trend: {latest_trend}", "INFO")
                     trade_action = "BUY" if latest_trend == "TREND_BUY" else "SELL"
-                    
+
                     # Mở 2 lệnh liên tục
                     success_count = 0
                     for i in range(2):
@@ -308,7 +325,7 @@ class AdvancedTradingViewWebhook:
                             time.sleep(1)  # Chờ 1 giây giữa các lệnh
                         else:
                             self._log(f"{trade_action} position {i+1} failed", "ERROR")
-                    
+
                     if success_count >= 2:
                         self.alert_history[-1]["status"] = "executed"
                         return jsonify({

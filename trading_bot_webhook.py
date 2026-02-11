@@ -273,22 +273,35 @@ def receive_alert():
                 return jsonify({"status": "error", "message": "Sell order failed"}), 400
         
         elif action in ("CLOSE BUY", "CLOSE SELL", "TREND_BUY", "TREND_SELL"):
-            if action in ("TREND_BUY", "TREND_SELL"):
+            is_trend = action in ("TREND_BUY", "TREND_SELL")
+            if is_trend:
                 close_side = "SELL" if action == "TREND_BUY" else "BUY"
             else:
                 close_side = "BUY" if action == "CLOSE BUY" else "SELL"
             close_ok = bot.close_positions_by_type(close_side)
-            latest_trade_action = get_latest_trade_action()
             extra_action = None
 
-            if latest_trade_action in ("BUY", "SELL"):
-                extra_action = latest_trade_action
-                extra_signal = 1 if extra_action == "BUY" else -1
-                if not bot.open_position(extra_signal):
-                    return jsonify({
-                        "status": "error",
-                        "message": f"{action} close attempted but {extra_action} order failed"
-                    }), 400
+            if is_trend:
+                previous_action = None
+                for alert in reversed(alert_history[:-1]):
+                    previous_action = alert.get('action', '').upper()
+                    if previous_action:
+                        break
+
+                if previous_action not in ("CLOSE BUY", "CLOSE SELL"):
+                    latest_trade_action = get_latest_trade_action()
+                    if action == "TREND_SELL" and latest_trade_action == "SELL":
+                        extra_action = "SELL"
+                    elif action == "TREND_BUY" and latest_trade_action == "BUY":
+                        extra_action = "BUY"
+
+                    if extra_action:
+                        extra_signal = 1 if extra_action == "BUY" else -1
+                        if not bot.open_position(extra_signal):
+                            return jsonify({
+                                "status": "error",
+                                "message": f"{action} close attempted but {extra_action} order failed"
+                            }), 400
 
             return jsonify({
                 "status": "success",

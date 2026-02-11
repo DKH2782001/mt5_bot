@@ -176,14 +176,26 @@ class TradingViewWebhook:
                     latest_trade_action = self.get_latest_trade_action()
                     extra_action = None
 
-                    if latest_trade_action in ("BUY", "SELL"):
-                        extra_action = latest_trade_action
-                        if not self.mt5_handler.open_position(extra_action, None):
-                            self.alert_history[-1]["status"] = "failed"
-                            return jsonify({
-                                "status": "error",
-                                "message": f"{action} close attempted but {extra_action} order failed"
-                            }), 400
+                    if action in ("TREND_BUY", "TREND_SELL"):
+                        previous_action = None
+                        for alert in reversed(self.alert_history[:-1]):
+                            previous_action = alert.get('data', {}).get('action', '').upper()
+                            if previous_action:
+                                break
+
+                        if previous_action not in ("CLOSE BUY", "CLOSE SELL"):
+                            if action == "TREND_SELL" and latest_trade_action == "SELL":
+                                extra_action = "SELL"
+                            elif action == "TREND_BUY" and latest_trade_action == "BUY":
+                                extra_action = "BUY"
+
+                            if extra_action:
+                                if not self.mt5_handler.open_position(extra_action, None):
+                                    self.alert_history[-1]["status"] = "failed"
+                                    return jsonify({
+                                        "status": "error",
+                                        "message": f"{action} close attempted but {extra_action} order failed"
+                                    }), 400
 
                     self.alert_history[-1]["status"] = "executed"
                     return jsonify({
